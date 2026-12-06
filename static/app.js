@@ -234,10 +234,23 @@
   }
 
   function updateRoleButtons() {
-    const detBtn = $("btn-switch-detectives");
-    const mrxBtn = $("btn-switch-mrx");
-    detBtn.classList.toggle("active", appState.role === "detectives");
-    mrxBtn.classList.toggle("active-mrx", appState.role === "mrx");
+    const isMrx = appState.role === "mrx";
+    $("role-switch").classList.toggle("hidden", !isMrx);
+    $("detectives-role-badge").classList.toggle("hidden", isMrx);
+    $("btn-switch-detectives").classList.toggle("active", !isMrx);
+    $("btn-switch-mrx").classList.toggle("active-mrx", isMrx);
+  }
+
+  function clearMrXPanel() {
+    $("mrx-current-station").textContent = "--";
+    $("mrx-round-progress").textContent = "0 / 24";
+    $("mrx-next-reveal").textContent = "--";
+    $("mrx-detective-count").textContent = "0";
+    $("mrx-black-cards").textContent = "5 / 5";
+    $("mrx-log-start").textContent = "--";
+    $("mrx-start-grid").innerHTML = "";
+    $("mrx-legal-moves").innerHTML = "";
+    $("mrx-secret-log").innerHTML = "";
   }
 
   function renderGameState(state) {
@@ -263,6 +276,7 @@
     if (isMrx) {
       renderMrXPanel(state);
     } else {
+      clearMrXPanel();
       renderDetectivesPanel(state);
     }
   }

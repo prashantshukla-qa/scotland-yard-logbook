@@ -143,6 +143,18 @@ code {
   box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
 }
 
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.72rem;
+  border-radius: 9px;
+  background: rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: #93c5fd;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
 .role-switch {
   display: inline-flex;
   background: var(--bg);
