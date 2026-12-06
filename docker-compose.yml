@@ -1,0 +1,28 @@
+services:
+  scotland-yard:
+    # Builds directly from GitHub so users only need this single file (no git clone required).
+    # For local edits inside a cloned repo, replace context with "."
+    build:
+      context: https://github.com/prashantshukla-qa/scotland-yard-logbook.git#main
+    image: scotland-yard-tracker:latest
+    container_name: scotland-yard-tracker
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - scotland-yard-data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/meta', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  scotland-yard-data:

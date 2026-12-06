@@ -24,7 +24,29 @@ Optional flags:
 python3 app.py --host 127.0.0.1 --port 8080
 ```
 
-## Running with Docker
+## Running with Docker Compose (No Code Download Required)
+
+Anyone can run the app using only [docker-compose.yml](docker-compose.yml) — Docker will fetch and build directly from GitHub:
+
+```bash
+curl -O https://raw.githubusercontent.com/prashantshukla-qa/scotland-yard-logbook/main/docker-compose.yml
+docker compose up -d
+```
+
+To use a custom port (e.g. `8080`):
+
+```bash
+PORT=8080 docker compose up -d
+```
+
+To stop or update later:
+
+```bash
+docker compose down
+docker compose up -d --build
+```
+
+## Running with Docker (Local Build)
 
 Build the image:
 
