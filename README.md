@@ -1,0 +1,51 @@
+# Scotland Yard — Mr. X Movement Tracker
+
+A local Python web application to replace the physical Mr. X logbook in **Scotland Yard**. Supports separate **Mr. X** and **Detectives** views with live updates, strict route validation from `connections.txt`, and automatic reveal rounds.
+
+## Features
+
+- **Two Player Roles**:
+  - **Mr. X Console**: Choose from the 18 official starting positions (`13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198`), view legal moves from your current station across **Taxi**, **Bus**, **Underground**, and **Waterways**, use up to **5 Black Cards** (usable on any vehicle or waterways connection, shown to Detectives as **Black Move**), undo mistakes, and optionally lock the Mr. X screen behind a PIN.
+  - **Detectives View**: Live-updating 24-round public travel logbook showing transport tickets used and automatically revealing Mr. X's exact station on **Rounds 3, 8, 13, 18, and 24**. Includes a toggleable **Possible Mr. X Stations** deduction calculator and optional **Detective Pawns** tracker with automatic capture detection.
+- **Station Connection Lookup**: Inspect all Taxi, Bus, Underground, and Waterways connections for stations `1–199`.
+- **Zero External Dependencies**: Runs on Python 3 standard library with JSON persistence (`data/games.json`) and Server-Sent Events (SSE) for real-time updates across devices on your local network.
+
+## Running Locally
+
+```bash
+python3 app.py
+```
+
+By default the server binds to `0.0.0.0:8000` and prints both your local URL (`http://127.0.0.1:8000`) and LAN URL so other players on the same Wi-Fi can open the Detectives view on their phones or laptops.
+
+Optional flags:
+
+```bash
+python3 app.py --host 127.0.0.1 --port 8080
+```
+
+## Running with Docker
+
+Build the image:
+
+```bash
+docker build -t scotland-yard-tracker .
+```
+
+Run the container (with persistent game state stored in a Docker volume):
+
+```bash
+docker run -d --name scotland-yard-tracker -p 8000:8000 -v scotland-yard-data:/app/data scotland-yard-tracker
+```
+
+Then open `http://localhost:8000` (or `http://<your-lan-ip>:8000` from other devices on your network).
+
+## Running Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## Credits
+
+- Board station connection data (`connections.txt`) sourced from [AlexElvers/scotland-yard-data](https://github.com/AlexElvers/scotland-yard-data).

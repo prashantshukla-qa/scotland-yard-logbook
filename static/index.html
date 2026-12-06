@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scotland Yard — Mr. X Movement Tracker</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand" id="brand-home" role="button" tabindex="0">
+        <span class="brand-badge">SY</span>
+        <div>
+          <h1>Scotland Yard Tracker</h1>
+          <p class="subtitle">Digital Mr. X Logbook &amp; Route Validator</p>
+        </div>
+      </div>
+
+      <div id="game-header-controls" class="header-controls hidden">
+        <div class="room-pill">
+          <span class="live-dot" id="live-dot" title="Live sync status"></span>
+          <span id="header-title">Case</span>
+          <code id="header-code">------</code>
+        </div>
+        <div class="role-switch" role="group" aria-label="Player View">
+          <button type="button" class="btn btn-sm" id="btn-switch-detectives">Detectives</button>
+          <button type="button" class="btn btn-sm" id="btn-switch-mrx">Mr. X</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-detective">Copy Detective Link</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-back-lobby">Lobby</button>
+      </div>
+    </header>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- LOBBY VIEW -->
+    <main id="lobby-view" class="view">
+      <section class="hero-grid">
+        <div class="card">
+          <h2>Start a New Case</h2>
+          <p class="muted">Create a game room to track Mr. X’s moves online instead of using the physical logbook.</p>
+          <form id="create-game-form" class="stack">
+            <label class="field">
+              <span>Case Name (optional)</span>
+              <input type="text" id="new-game-title" maxlength="60" placeholder="e.g. Friday Night Chase" />
+            </label>
+            <label class="field">
+              <span>Mr. X PIN (optional)</span>
+              <input type="password" id="new-game-pin" maxlength="20" placeholder="Leave blank for open access" />
+              <small class="hint">Set a PIN so Detectives on other devices cannot peek at Mr. X’s screen.</small>
+            </label>
+            <button type="submit" class="btn btn-primary">Create New Game</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Join by Room Code</h2>
+          <p class="muted">Enter a 6-character code shared by the host and choose your role.</p>
+          <form id="join-game-form" class="stack">
+            <label class="field">
+              <span>Room Code</span>
+              <input type="text" id="join-game-code" maxlength="12" placeholder="e.g. SY482K" required />
+            </label>
+            <div class="btn-row">
+              <button type="submit" data-role="detectives" class="btn btn-secondary">Join as Detectives</button>
+              <button type="submit" data-role="mrx" class="btn btn-accent">Join as Mr. X</button>
+            </div>
+          </form>
+
+          <hr class="divider" />
+          <div class="rules-summary">
+            <h3>Official Tracker Rules Loaded</h3>
+            <ul>
+              <li><strong>18 Legal Mr. X Starts:</strong> 13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198</li>
+              <li><strong>Reveal Rounds:</strong> Rounds <strong>3, 8, 13, 18, and 24</strong></li>
+              <li><strong>Transport Modes:</strong> Taxi, Bus, Underground &amp; Waterways (mapped from <code>connections.txt</code>)</li>
+              <li><strong>5 Black Cards:</strong> Can be used on any vehicle (Taxi, Bus, Underground) or Waterways connection; shown to Detectives as a <strong>Black Move</strong></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Active Cases</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-games">Refresh</button>
+        </div>
+        <div id="games-list" class="games-list">
+          <p class="muted">Loading games...</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- PIN GATE VIEW -->
+    <main id="pin-view" class="view hidden">
+      <div class="card narrow-card">
+        <h2>Mr. X Security Clearance</h2>
+        <p class="muted">This case is protected by a Mr. X PIN. Enter it to unlock Mr. X’s logbook and movement console.</p>
+        <form id="pin-form" class="stack">
+          <label class="field">
+            <span>Mr. X PIN</span>
+            <input type="password" id="pin-input" required placeholder="Enter PIN" />
+          </label>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-accent">Unlock Mr. X View</button>
+            <button type="button" class="btn btn-ghost" id="btn-pin-back-detective">Go to Detective View</button>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <!-- GAME VIEW -->
+    <main id="game-view" class="view hidden">
+      <!-- Status Banner -->
+      <section id="outcome-banner" class="outcome-banner hidden"></section>
+
+      <!-- MR. X CONSOLE -->
+      <div id="mrx-panel" class="role-panel hidden">
+        <section class="stats-grid">
+          <div class="stat-card highlight-mrx">
+            <span class="stat-label">Your Current Station</span>
+            <strong class="stat-value" id="mrx-current-station">--</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Completed Rounds</span>
+            <strong class="stat-value" id="mrx-round-progress">0 / 24</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Next Reveal Round</span>
+            <strong class="stat-value" id="mrx-next-reveal">Round 3</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Black Cards Left</span>
+            <strong class="stat-value" id="mrx-black-cards">5 / 5</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Tracked Detectives</span>
+            <strong class="stat-value" id="mrx-detective-count">0</strong>
+          </div>
+        </section>
+
+        <!-- Start Selection -->
+        <section id="mrx-start-card" class="card hidden">
+          <div class="section-head">
+            <div>
+              <h2>Choose Mr. X Starting Position</h2>
+              <p class="muted">Select one of the 18 legal starting stations. This stays hidden from Detectives until Round 3 (and even then only your Round 3 destination is shown).</p>
+            </div>
+            <button type="button" class="btn btn-accent" id="btn-random-start">Pick Random Start</button>
+          </div>
+          <div id="mrx-start-grid" class="station-grid"></div>
+        </section>
+
+        <!-- Move Selection -->
+        <section id="mrx-move-card" class="card hidden">
+          <div class="section-head">
+            <div>
+              <h2 id="mrx-move-heading">Record Round 1 Move</h2>
+              <p class="muted" id="mrx-move-subheading">Choose a legal destination from your current station based on <code>connections.txt</code>.</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-undo-move">Undo Last Move</button>
+              <button type="button" class="btn btn-danger btn-sm" id="btn-reset-game">Reset Game</button>
+            </div>
+          </div>
+
+          <div id="mrx-reveal-alert" class="alert-banner hidden">
+            <strong>Reveal Round!</strong> Submitting this move will immediately reveal your destination station to all Detectives.
+          </div>
+
+          <label class="toggle-row black-card-toggle" id="black-card-toggle-row">
+            <input type="checkbox" id="chk-black-ticket" />
+            <div class="black-card-toggle-text">
+              <span>Use <strong>Black Card</strong> (shows as <strong>Black Move</strong> to Detectives — valid for any vehicle or waterways)</span>
+              <span class="black-card-pips" id="mrx-black-pips"></span>
+            </div>
+          </label>
+
+          <div id="mrx-legal-moves" class="transport-columns"></div>
+        </section>
+
+        <!-- Secret Logbook -->
+        <section class="card">
+          <div class="section-head">
+            <h2>Mr. X Secret Logbook (Rounds 1–24)</h2>
+            <span class="muted">Start Station: <strong id="mrx-log-start">--</strong></span>
+          </div>
+          <div id="mrx-secret-log" class="logbook-grid"></div>
+        </section>
+      </div>
+
+      <!-- DETECTIVE VIEW -->
+      <div id="detectives-panel" class="role-panel hidden">
+        <section class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Current Round</span>
+            <strong class="stat-value" id="det-round-progress">0 / 24</strong>
+          </div>
+          <div class="stat-card highlight-reveal">
+            <span class="stat-label">Last Revealed Location</span>
+            <strong class="stat-value" id="det-last-revealed">Hidden</strong>
+            <span class="stat-sub" id="det-last-revealed-round">Reveals at Round 3</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Next Reveal Round</span>
+            <strong class="stat-value" id="det-next-reveal">Round 3</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Possible Locations</span>
+            <strong class="stat-value" id="det-possible-count">18</strong>
+          </div>
+        </section>
+
+        <!-- Public 24-Round Logbook -->
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2>Mr. X Public Travel Logbook</h2>
+              <p class="muted">Updates automatically when Mr. X moves. Stations appear on Reveal Rounds <strong>3, 8, 13, 18, and 24</strong>.</p>
+            </div>
+            <div class="legend">
+              <span class="badge mode-taxi">Taxi</span>
+              <span class="badge mode-bus">Bus</span>
+              <span class="badge mode-underground">Underground</span>
+              <span class="badge mode-water">Waterways</span>
+              <span class="badge mode-secret">Black Move</span>
+              <span class="badge mode-secret" id="det-black-cards-badge">Black Cards: 5 / 5</span>
+            </div>
+          </div>
+          <div id="det-public-log" class="logbook-grid"></div>
+        </section>
+
+        <!-- Final Trail (only shown after game ends) -->
+        <section id="det-final-trail-card" class="card hidden">
+          <h2>Full Case Debrief (Game Over)</h2>
+          <p class="muted">Mr. X started at <strong id="det-final-start">--</strong> and ended at <strong id="det-final-end">--</strong>.</p>
+          <div id="det-final-trail" class="trail-chips"></div>
+        </section>
+
+        <div class="two-col">
+          <!-- Deduction Helper -->
+          <section class="card">
+            <div class="section-head">
+              <div>
+                <h2>Possible Mr. X Stations</h2>
+                <p class="muted">Calculated from <code>connections.txt</code> and Mr. X’s public tickets.</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-possible">Hide</button>
+            </div>
+            <div id="det-possible-list" class="station-chips"></div>
+          </section>
+
+          <!-- Optional Detective Pawns -->
+          <section class="card">
+            <div class="section-head">
+              <div>
+                <h2>Detective Positions (Optional)</h2>
+                <p class="muted">Track detective pawns &amp; automatically check for captures.</p>
+              </div>
+            </div>
+            <form id="add-detective-form" class="inline-form">
+              <input type="text" id="det-name-input" placeholder="Detective name (e.g. Red)" maxlength="30" />
+              <input type="number" id="det-station-input" min="1" max="199" placeholder="Station (1-199)" required />
+              <button type="submit" class="btn btn-primary btn-sm">Add Pawn</button>
+            </form>
+            <div id="detectives-list" class="detectives-list"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- STATION INSPECTOR (Shared) -->
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h2>Station Connection Lookup</h2>
+            <p class="muted">Inspect all Taxi, Bus, Underground, and Waterways connections for any station (1–199).</p>
+          </div>
+          <form id="station-lookup-form" class="inline-form">
+            <input type="number" id="lookup-station-input" min="1" max="199" placeholder="Station #" required />
+            <button type="submit" class="btn btn-secondary btn-sm">Inspect</button>
+          </form>
+        </div>
+        <div id="station-lookup-result" class="lookup-result muted">Enter a station number above to view its connections from <code>connections.txt</code>.</div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
