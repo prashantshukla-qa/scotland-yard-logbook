@@ -29,16 +29,18 @@ class GraphTests(unittest.TestCase):
 
     def test_loaded_all_stations_and_edges(self) -> None:
         self.assertEqual(len(self.graph.stations), 199)
-        self.assertEqual(self.graph.edge_count, 468)
+        self.assertEqual(self.graph.edge_count, 466)
+        self.assertFalse(self.graph.has_station(108))
+        self.assertTrue(self.graph.has_station(200))
         for start in LEGAL_START_POSITIONS:
             self.assertTrue(self.graph.has_station(start))
 
     def test_bidirectional_and_waterways_connections(self) -> None:
-        self.assertTrue(self.graph.is_legal_move(108, 115, "water"))
-        self.assertTrue(self.graph.is_legal_move(115, 108, "waterways"))
+        self.assertTrue(self.graph.is_legal_move(118, 115, "water"))
+        self.assertTrue(self.graph.is_legal_move(115, 118, "waterways"))
         self.assertTrue(self.graph.is_legal_move(115, 157, "water"))
         self.assertTrue(self.graph.is_legal_move(157, 194, "water"))
-        self.assertFalse(self.graph.is_legal_move(108, 157, "water"))
+        self.assertFalse(self.graph.is_legal_move(118, 157, "water"))
 
     def test_underground_bus_taxi_connections(self) -> None:
         self.assertTrue(self.graph.is_legal_move(13, 46, "underground"))
@@ -74,7 +76,9 @@ class GameStoreTests(unittest.TestCase):
         with self.assertRaises(GameError):
             self.store.set_mrx_start(gid, station=1)
         with self.assertRaises(GameError):
-            self.store.set_mrx_start(gid, station=108)
+            self.store.set_mrx_start(gid, station=118)
+        with self.assertRaises(GameError):
+            self.store.set_mrx_start(gid, station=200)
 
         state = self.store.set_mrx_start(gid, station=13)
         self.assertEqual(state["start_station"], 13)
@@ -153,7 +157,7 @@ class GameStoreTests(unittest.TestCase):
         # Waterways move WITHOUT a black ticket must be rejected (no waterways ticket exists)
         self.store.set_mrx_start(gid, station=91)
         self.store.record_mrx_move(gid, to_station=105, mode="taxi", black_ticket=True)   # Black 1 (hide taxi)
-        self.store.record_mrx_move(gid, to_station=108, mode="bus", black_ticket=True)    # Black 2 (hide bus)
+        self.store.record_mrx_move(gid, to_station=118, mode="bus", black_ticket=True)    # Black 2 (hide bus)
 
         with self.assertRaises(GameError):
             self.store.record_mrx_move(gid, to_station=115, mode="water", black_ticket=False)
@@ -172,7 +176,7 @@ class GameStoreTests(unittest.TestCase):
         self.store.record_mrx_move(gid, to_station=157, mode="water", black_ticket=True)
         det = self.store.get_state(gid, role="detectives")
         self.assertIn(157, det["possible_locations"])
-        self.assertIn(108, det["possible_locations"])
+        self.assertIn(118, det["possible_locations"])
         self.assertIn(102, det["possible_locations"])
 
         # Black 5 (bus 157 -> 185)
@@ -243,9 +247,16 @@ class HttpApiIntegrationTests(unittest.TestCase):
         self.assertEqual(meta["reveal_rounds"], [3, 8, 13, 18, 24])
         self.assertEqual(len(meta["legal_start_positions"]), 18)
 
-        status, st108 = self._req("/api/stations/108")
+        status, st118 = self._req("/api/stations/118")
         self.assertEqual(status, 200)
-        self.assertEqual(st108["connections"]["water"], [115])
+        self.assertEqual(st118["connections"]["water"], [115])
+
+        status, st200 = self._req("/api/stations/200")
+        self.assertEqual(status, 200)
+        self.assertEqual(st200["connections"]["taxi"], [173, 175, 199])
+
+        status, _ = self._req("/api/stations/108")
+        self.assertEqual(status, 404)
 
         status, created = self._req("/api/games", method="POST", body={"title": "LAN Game", "mrx_pin": "99"})
         self.assertEqual(status, 201)
