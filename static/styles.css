@@ -603,6 +603,7 @@ code {
 .transport-box.mode-bus { border-color: var(--bus-border); }
 .transport-box.mode-underground { border-color: var(--underground-border); }
 .transport-box.mode-water { border-color: var(--water-border); }
+.transport-box.mode-secret { border-color: var(--secret-border); }
 
 .transport-box-head {
   display: flex;
@@ -637,6 +638,7 @@ code {
 .dest-btn.mode-bus:hover:not(:disabled) { background: var(--bus-bg); border-color: var(--bus-border); color: var(--bus-fg); }
 .dest-btn.mode-underground:hover:not(:disabled) { background: var(--underground-bg); border-color: var(--underground-border); color: var(--underground-fg); }
 .dest-btn.mode-water:hover:not(:disabled) { background: var(--water-bg); border-color: var(--water-border); color: var(--water-fg); }
+.dest-btn.mode-secret:hover:not(:disabled) { background: var(--secret-bg); border-color: var(--secret-border); color: var(--secret-fg); }
 
 .dest-btn:disabled {
   opacity: 0.4;

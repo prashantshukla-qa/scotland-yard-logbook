@@ -63,7 +63,7 @@ class GameStoreTests(unittest.TestCase):
         state = self.store.get_state(game_id, role="mrx", pin=pin)
         for mode in ("taxi", "bus", "underground", "water"):
             for opt in state["legal_moves"][mode]:
-                if not opt["blocked_by"]:
+                if not opt["blocked_by"] and not opt.get("blocked_by_no_black_ticket"):
                     return opt["station"], mode
         raise AssertionError("No legal moves available")
 
@@ -144,26 +144,31 @@ class GameStoreTests(unittest.TestCase):
         self.assertEqual(det_state["status"], "captured")
         self.assertEqual(det_state["captured_by"], {"detective": "Red", "station": 46})
 
-    def test_five_black_cards_limit_and_waterways_usage(self) -> None:
-        game = self.store.create_game(title="Black Cards Test")
+    def test_five_black_tickets_replace_waterways_and_hide_vehicles(self) -> None:
+        game = self.store.create_game(title="Black Tickets Test")
         gid = game["game_id"]
-        self.assertEqual(game["black_cards_total"], 5)
-        self.assertEqual(game["black_cards_remaining"], 5)
+        self.assertEqual(game["black_tickets_total"], 5)
+        self.assertEqual(game["black_tickets_remaining"], 5)
 
-        # Start at 91 -> R1 taxi 105 -> R2 bus 108 -> R3 water 115 (reveal)
-        # Then use black cards across water, bus, taxi, underground (up to 5 total)
+        # Waterways move WITHOUT a black ticket must be rejected (no waterways ticket exists)
         self.store.set_mrx_start(gid, station=91)
-        self.store.record_mrx_move(gid, to_station=105, mode="taxi", black_ticket=True)   # Black 1 (taxi)
-        self.store.record_mrx_move(gid, to_station=108, mode="bus", black_ticket=True)    # Black 2 (bus)
+        self.store.record_mrx_move(gid, to_station=105, mode="taxi", black_ticket=True)   # Black 1 (hide taxi)
+        self.store.record_mrx_move(gid, to_station=108, mode="bus", black_ticket=True)    # Black 2 (hide bus)
+
+        with self.assertRaises(GameError):
+            self.store.record_mrx_move(gid, to_station=115, mode="water", black_ticket=False)
+
+        # Waterways move WITH a black ticket succeeds (Round 3 reveal at 115)
         self.store.record_mrx_move(gid, to_station=115, mode="water", black_ticket=True)  # Black 3 (water, R3 reveal)
 
         det = self.store.get_state(gid, role="detectives")
-        self.assertEqual(det["black_cards_used"], 3)
-        self.assertEqual(det["black_cards_remaining"], 2)
-        self.assertEqual(det["moves"][0]["public_mode_label"], "Black Move")
+        self.assertEqual(det["black_tickets_used"], 3)
+        self.assertEqual(det["black_tickets_remaining"], 2)
+        self.assertEqual(det["moves"][0]["public_mode_label"], "Black Ticket")
+        self.assertEqual(det["moves"][2]["public_mode_label"], "Black Ticket")
         self.assertEqual(det["moves"][2]["revealed_station"], 115)
 
-        # Black 4 (water 115 -> 157): possible_locations for detectives must include water & taxi neighbors of 115
+        # Black 4 (water 115 -> 157): possible_locations for detectives includes water & taxi neighbors of 115
         self.store.record_mrx_move(gid, to_station=157, mode="water", black_ticket=True)
         det = self.store.get_state(gid, role="detectives")
         self.assertIn(157, det["possible_locations"])
@@ -173,21 +178,26 @@ class GameStoreTests(unittest.TestCase):
         # Black 5 (bus 157 -> 185)
         self.store.record_mrx_move(gid, to_station=185, mode="bus", black_ticket=True)
         mrx = self.store.get_state(gid, role="mrx")
-        self.assertEqual(mrx["black_cards_remaining"], 0)
+        self.assertEqual(mrx["black_tickets_remaining"], 0)
 
-        # 6th black card must fail
+        # 6th black ticket must fail
         with self.assertRaises(GameError):
             self.store.record_mrx_move(gid, to_station=153, mode="underground", black_ticket=True)
 
-        # Normal move still works with 0 black cards left
-        self.store.record_mrx_move(gid, to_station=153, mode="underground", black_ticket=False)
+        # Normal bus move still works with 0 black tickets left (185 -> 157 via bus, then check water blocked)
+        self.store.record_mrx_move(gid, to_station=157, mode="bus", black_ticket=False)
         mrx = self.store.get_state(gid, role="mrx")
-        self.assertEqual(mrx["current_station"], 153)
+        self.assertEqual(mrx["current_station"], 157)
+        self.assertTrue(all(opt["blocked_by_no_black_ticket"] for opt in mrx["legal_moves"]["water"]))
 
-        # Undoing normal move leaves 0 black cards; undoing 5th black card restores 1
-        self.store.undo_mrx_move(gid)
-        mrx = self.store.undo_mrx_move(gid)
-        self.assertEqual(mrx["black_cards_remaining"], 1)
+        # Waterways move fails when 0 black tickets remain
+        with self.assertRaises(GameError):
+            self.store.record_mrx_move(gid, to_station=194, mode="water", black_ticket=True)
+
+        # Undoing back to before the 5th black ticket restores 1 black ticket
+        self.store.undo_mrx_move(gid)  # undo bus 157
+        mrx = self.store.undo_mrx_move(gid)  # undo 5th black ticket
+        self.assertEqual(mrx["black_tickets_remaining"], 1)
 
 
 class HttpApiIntegrationTests(unittest.TestCase):

@@ -18,10 +18,12 @@ from game_store import GameError, GameStore
 from graph import (
     LEGAL_START_POSITIONS,
     LEGAL_START_SET,
-    MAX_BLACK_CARDS,
+    MAX_BLACK_TICKETS,
     MAX_ROUNDS,
     MODE_LABELS,
+    PUBLIC_TICKETS,
     REVEAL_ROUNDS,
+    ROUTE_LABELS,
     TRANSPORT_MODES,
     BoardGraph,
 )
@@ -170,9 +172,13 @@ class TrackerRequestHandler(BaseHTTPRequestHandler):
                         "legal_start_positions": list(LEGAL_START_POSITIONS),
                         "reveal_rounds": sorted(REVEAL_ROUNDS),
                         "max_rounds": MAX_ROUNDS,
-                        "max_black_cards": MAX_BLACK_CARDS,
+                        "max_black_tickets": MAX_BLACK_TICKETS,
+                        "max_black_cards": MAX_BLACK_TICKETS,
+                        "public_tickets": [
+                            {"id": t, "label": MODE_LABELS[t]} for t in PUBLIC_TICKETS
+                        ],
                         "transport_modes": [
-                            {"id": m, "label": MODE_LABELS[m]} for m in TRANSPORT_MODES
+                            {"id": m, "label": ROUTE_LABELS[m]} for m in TRANSPORT_MODES
                         ],
                         "station_count": len(self.server.graph.stations),
                         "edge_count": self.server.graph.edge_count,

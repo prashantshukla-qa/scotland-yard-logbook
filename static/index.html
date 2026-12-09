@@ -75,8 +75,7 @@
             <ul>
               <li><strong>18 Legal Mr. X Starts:</strong> 13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198</li>
               <li><strong>Reveal Rounds:</strong> Rounds <strong>3, 8, 13, 18, and 24</strong></li>
-              <li><strong>Transport Modes:</strong> Taxi, Bus, Underground &amp; Waterways (mapped from <code>connections.txt</code>)</li>
-              <li><strong>5 Black Cards:</strong> Can be used on any vehicle (Taxi, Bus, Underground) or Waterways connection; shown to Detectives as a <strong>Black Move</strong></li>
+              <li><strong>Tickets:</strong> Taxi, Bus, Underground &amp; <strong>5 Black Tickets</strong> (no Waterways ticket — Black Tickets are used both to move through waterways and to hide your vehicle)</li>
             </ul>
           </div>
         </div>
@@ -132,7 +131,7 @@
             <strong class="stat-value" id="mrx-next-reveal">Round 3</strong>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Black Cards Left</span>
+            <span class="stat-label">Black Tickets Left</span>
             <strong class="stat-value" id="mrx-black-cards">5 / 5</strong>
           </div>
           <div class="stat-card">
@@ -173,7 +172,7 @@
           <label class="toggle-row black-card-toggle" id="black-card-toggle-row">
             <input type="checkbox" id="chk-black-ticket" />
             <div class="black-card-toggle-text">
-              <span>Use <strong>Black Card</strong> (shows as <strong>Black Move</strong> to Detectives — valid for any vehicle or waterways)</span>
+              <span>Use <strong>Black Ticket</strong> — hides Taxi / Bus / Underground from Detectives (also required to move through Waterways)</span>
               <span class="black-card-pips" id="mrx-black-pips"></span>
             </div>
           </label>
@@ -224,9 +223,8 @@
               <span class="badge mode-taxi">Taxi</span>
               <span class="badge mode-bus">Bus</span>
               <span class="badge mode-underground">Underground</span>
-              <span class="badge mode-water">Waterways</span>
-              <span class="badge mode-secret">Black Move</span>
-              <span class="badge mode-secret" id="det-black-cards-badge">Black Cards: 5 / 5</span>
+              <span class="badge mode-secret">Black Ticket</span>
+              <span class="badge mode-secret" id="det-black-cards-badge">Black Tickets Left: 5 / 5</span>
             </div>
           </div>
           <div id="det-public-log" class="logbook-grid"></div>
@@ -275,7 +273,7 @@
         <div class="section-head">
           <div>
             <h2>Station Connection Lookup</h2>
-            <p class="muted">Inspect all Taxi, Bus, Underground, and Waterways connections for any station (1–199).</p>
+            <p class="muted">Inspect all Taxi, Bus, Underground, and Waterway (Black Ticket) connections for any station (1–199).</p>
           </div>
           <form id="station-lookup-form" class="inline-form">
             <input type="number" id="lookup-station-input" min="1" max="199" placeholder="Station #" required />

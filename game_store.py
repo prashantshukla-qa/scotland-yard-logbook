@@ -16,10 +16,11 @@ from graph import (
     DETECTIVE_MODES,
     LEGAL_START_POSITIONS,
     LEGAL_START_SET,
-    MAX_BLACK_CARDS,
+    MAX_BLACK_TICKETS,
     MAX_ROUNDS,
     MODE_LABELS,
     REVEAL_ROUNDS,
+    ROUTE_LABELS,
     TRANSPORT_MODES,
     BoardGraph,
     normalize_mode,
@@ -252,7 +253,7 @@ class GameStore:
 
             if not self.graph.is_legal_move(from_station, dest, canonical_mode):
                 raise GameError(
-                    f"Illegal move: no {MODE_LABELS[canonical_mode]} connection from {from_station} to {dest}."
+                    f"Illegal move: no {ROUTE_LABELS[canonical_mode]} connection from {from_station} to {dest}."
                 )
 
             occupants = [d["name"] for d in game["detectives"] if d["station"] == dest]
@@ -261,12 +262,17 @@ class GameStore:
                     f"Cannot move to station {dest}: occupied by detective {', '.join(occupants)}."
                 )
 
+            if canonical_mode == "water" and not black_ticket:
+                raise GameError(
+                    "There is no Waterways ticket. Moving through waterways requires a Black Ticket."
+                )
+
             is_reveal = next_round in REVEAL_ROUNDS
             if black_ticket:
                 used_black = sum(1 for m in game["moves"] if m.get("black_ticket"))
-                if used_black >= MAX_BLACK_CARDS:
+                if used_black >= MAX_BLACK_TICKETS:
                     raise GameError(
-                        f"No Black Cards remaining ({MAX_BLACK_CARDS}/{MAX_BLACK_CARDS} already used)."
+                        f"No Black Tickets remaining ({MAX_BLACK_TICKETS}/{MAX_BLACK_TICKETS} already used)."
                     )
             public_mode = "secret" if black_ticket else canonical_mode
 
@@ -440,7 +446,7 @@ class GameStore:
         next_round = current_round + 1 if current_round < MAX_ROUNDS else None
         next_reveal_round = next((r for r in sorted(REVEAL_ROUNDS) if r > current_round), None)
         black_cards_used = sum(1 for m in game["moves"] if m.get("black_ticket"))
-        black_cards_remaining = max(0, MAX_BLACK_CARDS - black_cards_used)
+        black_cards_remaining = max(0, MAX_BLACK_TICKETS - black_cards_used)
 
         detectives_view = []
         for det in game["detectives"]:
@@ -467,7 +473,10 @@ class GameStore:
             "next_is_reveal": next_round in REVEAL_ROUNDS if next_round else False,
             "next_reveal_round": next_reveal_round,
             "reveal_rounds": sorted(REVEAL_ROUNDS),
-            "black_cards_total": MAX_BLACK_CARDS,
+            "black_tickets_total": MAX_BLACK_TICKETS,
+            "black_tickets_used": black_cards_used,
+            "black_tickets_remaining": black_cards_remaining,
+            "black_cards_total": MAX_BLACK_TICKETS,
             "black_cards_used": black_cards_used,
             "black_cards_remaining": black_cards_remaining,
             "legal_start_positions": list(LEGAL_START_POSITIONS),
@@ -511,17 +520,23 @@ class GameStore:
 
         legal_moves: Dict[str, List[Dict[str, Any]]] = {mode: [] for mode in TRANSPORT_MODES}
         total_open_moves = 0
+        used_black = sum(1 for m in game["moves"] if m.get("black_ticket"))
+        black_remaining = max(0, MAX_BLACK_TICKETS - used_black)
         if current_station is not None and game["status"] == "active":
             raw_neighbors = self.graph.get_neighbors(current_station, allowed_modes=TRANSPORT_MODES)
             for mode, stations in raw_neighbors.items():
+                requires_black = mode == "water"
                 for dest in stations:
                     blocked_by = detective_at_station.get(dest)
-                    if not blocked_by:
+                    no_black_left = requires_black and black_remaining <= 0
+                    if not blocked_by and not no_black_left:
                         total_open_moves += 1
                     legal_moves[mode].append(
                         {
                             "station": dest,
                             "blocked_by": blocked_by,
+                            "requires_black_ticket": requires_black,
+                            "blocked_by_no_black_ticket": no_black_left,
                         }
                     )
 
@@ -533,7 +548,7 @@ class GameStore:
                 "moves": [
                     {
                         **m,
-                        "mode_label": MODE_LABELS[m["mode"]],
+                        "mode_label": ROUTE_LABELS[m["mode"]],
                         "public_mode_label": MODE_LABELS[m["public_mode"]],
                     }
                     for m in game["moves"]

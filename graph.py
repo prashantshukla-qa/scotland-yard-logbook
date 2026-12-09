@@ -30,17 +30,26 @@ LEGAL_START_POSITIONS: Tuple[int, ...] = (
 LEGAL_START_SET: frozenset[int] = frozenset(LEGAL_START_POSITIONS)
 REVEAL_ROUNDS: frozenset[int] = frozenset((3, 8, 13, 18, 24))
 MAX_ROUNDS: int = 24
-MAX_BLACK_CARDS: int = 5
+MAX_BLACK_TICKETS: int = 5
+MAX_BLACK_CARDS: int = MAX_BLACK_TICKETS
 
 TRANSPORT_MODES: Tuple[str, ...] = ("taxi", "bus", "underground", "water")
 DETECTIVE_MODES: Tuple[str, ...] = ("taxi", "bus", "underground")
+PUBLIC_TICKETS: Tuple[str, ...] = ("taxi", "bus", "underground", "secret")
+
+ROUTE_LABELS: Dict[str, str] = {
+    "taxi": "Taxi",
+    "bus": "Bus",
+    "underground": "Underground",
+    "water": "Waterway",
+}
 
 MODE_LABELS: Dict[str, str] = {
     "taxi": "Taxi",
     "bus": "Bus",
     "underground": "Underground",
-    "water": "Waterways",
-    "secret": "Black Move",
+    "water": "Black Ticket (Waterway)",
+    "secret": "Black Ticket",
 }
 
 _MODE_ALIASES: Dict[str, str] = {

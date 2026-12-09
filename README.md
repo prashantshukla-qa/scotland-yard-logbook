@@ -5,9 +5,9 @@ A local Python web application to replace the physical Mr. X logbook in **Scotla
 ## Features
 
 - **Two Player Roles**:
-  - **Mr. X Console**: Choose from the 18 official starting positions (`13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198`), view legal moves from your current station across **Taxi**, **Bus**, **Underground**, and **Waterways**, use up to **5 Black Cards** (usable on any vehicle or waterways connection, shown to Detectives as **Black Move**), undo mistakes, and optionally lock the Mr. X screen behind a PIN.
-  - **Detectives View**: Live-updating 24-round public travel logbook showing transport tickets used and automatically revealing Mr. X's exact station on **Rounds 3, 8, 13, 18, and 24**. Includes a toggleable **Possible Mr. X Stations** deduction calculator and optional **Detective Pawns** tracker with automatic capture detection.
-- **Station Connection Lookup**: Inspect all Taxi, Bus, Underground, and Waterways connections for stations `1–199`.
+  - **Mr. X Console**: Choose from the 18 official starting positions (`13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198`), view legal moves from your current station across **Taxi**, **Bus**, **Underground**, and **Waterways** routes, and use up to **5 Black Tickets** (required to move through waterways and usable to hide Taxi/Bus/Underground moves as **Black Ticket**), undo mistakes, and optionally lock the Mr. X screen behind a PIN.
+  - **Detectives View**: Live-updating 24-round public travel logbook showing **Taxi**, **Bus**, **Underground**, and **Black Ticket** moves, automatically revealing Mr. X's exact station on **Rounds 3, 8, 13, 18, and 24**. Includes a toggleable **Possible Mr. X Stations** deduction calculator and optional **Detective Pawns** tracker with automatic capture detection.
+- **Station Connection Lookup**: Inspect all Taxi, Bus, Underground, and Waterway (Black Ticket) connections for stations `1–199`.
 - **Zero External Dependencies**: Runs on Python 3 standard library with JSON persistence (`data/games.json`) and Server-Sent Events (SSE) for real-time updates across devices on your local network.
 
 ## Running Locally
