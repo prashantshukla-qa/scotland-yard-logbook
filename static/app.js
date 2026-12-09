@@ -2,12 +2,18 @@
   "use strict";
 
   const MODE_ORDER = ["taxi", "bus", "underground", "water"];
+  const ROUTE_LABELS = {
+    taxi: "Taxi",
+    bus: "Bus",
+    underground: "Underground",
+    water: "Waterway",
+  };
   const MODE_LABELS = {
     taxi: "Taxi",
     bus: "Bus",
     underground: "Underground",
-    water: "Waterways",
-    secret: "Black Move",
+    water: "Black Ticket · Waterways",
+    secret: "Black Ticket",
   };
   const REVEAL_SET = new Set([3, 8, 13, 18, 24]);
 
@@ -289,8 +295,8 @@
       ? `Round ${state.next_reveal_round}`
       : "Complete";
     $("mrx-detective-count").textContent = String(state.detectives.length);
-    const totalBlack = state.black_cards_total ?? 5;
-    const remainingBlack = state.black_cards_remaining ?? totalBlack;
+    const totalBlack = state.black_tickets_total ?? state.black_cards_total ?? 5;
+    const remainingBlack = state.black_tickets_remaining ?? state.black_cards_remaining ?? totalBlack;
     $("mrx-black-cards").textContent = `${remainingBlack} / ${totalBlack}`;
     $("mrx-log-start").textContent =
       state.start_station !== null ? `Station ${state.start_station}` : "Not selected";
@@ -332,7 +338,7 @@
       const pips = [];
       for (let i = 0; i < totalBlack; i++) {
         const isUsed = i >= remainingBlack;
-        pips.push(`<span class="black-pip${isUsed ? " used" : ""}" title="${isUsed ? "Used" : "Available"} Black Card"></span>`);
+        pips.push(`<span class="black-pip${isUsed ? " used" : ""}" title="${isUsed ? "Used" : "Available"} Black Ticket"></span>`);
       }
       $("mrx-black-pips").innerHTML = pips.join("");
 
@@ -343,21 +349,30 @@
       } else {
         columns.innerHTML = MODE_ORDER.map((mode) => {
           const options = state.legal_moves[mode] || [];
+          const isWater = mode === "water";
+          const boxModeClass = isWater ? "mode-secret" : `mode-${mode}`;
+          const badgeClass = isWater ? "mode-secret" : `mode-${mode}`;
           const buttonsHtml = options.length
             ? options
                 .map((opt) => {
-                  const disabled = opt.blocked_by ? "disabled" : "";
-                  const title = opt.blocked_by
-                    ? `Occupied by ${escapeHtml(opt.blocked_by)}`
-                    : `Move to ${opt.station} via ${MODE_LABELS[mode]}`;
-                  return `<button type="button" class="dest-btn mode-${mode}" data-move-mode="${mode}" data-move-dest="${opt.station}" title="${title}" ${disabled}>${opt.station}</button>`;
+                  const noBlack = Boolean(opt.blocked_by_no_black_ticket || (isWater && remainingBlack <= 0));
+                  const disabled = opt.blocked_by || noBlack ? "disabled" : "";
+                  let title = `Move to ${opt.station} via ${ROUTE_LABELS[mode]}`;
+                  if (opt.blocked_by) {
+                    title = `Occupied by ${escapeHtml(opt.blocked_by)}`;
+                  } else if (noBlack) {
+                    title = "No Black Tickets left (required for Waterways)";
+                  } else if (isWater) {
+                    title = `Move to ${opt.station} through Waterways using 1 Black Ticket`;
+                  }
+                  return `<button type="button" class="dest-btn ${boxModeClass}" data-move-mode="${mode}" data-move-dest="${opt.station}" title="${title}" ${disabled}>${opt.station}</button>`;
                 })
                 .join("")
             : `<span class="muted">No connections</span>`;
           return `
-            <div class="transport-box mode-${mode}">
+            <div class="transport-box ${boxModeClass}">
               <div class="transport-box-head">
-                <span class="badge mode-${mode}">${MODE_LABELS[mode]}</span>
+                <span class="badge ${badgeClass}">${MODE_LABELS[mode]}</span>
                 <span class="muted">${options.length}</span>
               </div>
               <div class="move-dest-list">${buttonsHtml}</div>
@@ -376,7 +391,12 @@
       const isNext = state.next_round === r;
       const cls = `log-slot${isReveal ? " is-reveal" : ""}${isNext ? " is-current-next" : ""}`;
       if (m) {
-        const secretTag = m.black_ticket ? ` <span class="badge mode-secret">Black Card</span>` : "";
+        const ticketHtml =
+          m.mode === "water"
+            ? `<span class="badge mode-secret">Black Ticket</span> <span class="hint">(Waterway)</span>`
+            : `<span class="badge mode-${m.mode}">${ROUTE_LABELS[m.mode]}</span>${
+                m.black_ticket ? ` <span class="badge mode-secret">Black Ticket</span>` : ""
+              }`;
         slots.push(`
           <div class="${cls}">
             <div class="log-slot-head">
@@ -384,7 +404,7 @@
               ${isReveal ? `<span class="reveal-tag">REVEAL</span>` : ""}
             </div>
             <div class="log-slot-route">${m.from_station} → ${m.to_station}</div>
-            <div><span class="badge mode-${m.mode}">${MODE_LABELS[m.mode]}</span>${secretTag}</div>
+            <div>${ticketHtml}</div>
           </div>
         `);
       } else {
@@ -416,9 +436,9 @@
       ? `Round ${state.next_reveal_round}`
       : "Complete";
     $("det-possible-count").textContent = String(state.possible_locations.length);
-    const totalBlack = state.black_cards_total ?? 5;
-    const remainingBlack = state.black_cards_remaining ?? totalBlack;
-    $("det-black-cards-badge").textContent = `Black Cards Left: ${remainingBlack} / ${totalBlack}`;
+    const totalBlack = state.black_tickets_total ?? state.black_cards_total ?? 5;
+    const remainingBlack = state.black_tickets_remaining ?? state.black_cards_remaining ?? totalBlack;
+    $("det-black-cards-badge").textContent = `Black Tickets Left: ${remainingBlack} / ${totalBlack}`;
 
     // Public 24-round logbook
     const moveByRound = new Map(state.moves.map((m) => [m.round, m]));
@@ -464,10 +484,12 @@
       $("det-final-start").textContent = `Station ${state.final_reveal.start_station}`;
       $("det-final-end").textContent = `Station ${state.final_reveal.current_station}`;
       $("det-final-trail").innerHTML = state.final_reveal.moves
-        .map(
-          (m) =>
-            `<span class="station-chip">R${m.round}: ${m.from_station} → ${m.to_station} (${MODE_LABELS[m.mode]})</span>`
-        )
+        .map((m) => {
+          const modeInfo = m.black_ticket
+            ? `${ROUTE_LABELS[m.mode]} · Black Ticket`
+            : ROUTE_LABELS[m.mode];
+          return `<span class="station-chip">R${m.round}: ${m.from_station} → ${m.to_station} (${modeInfo})</span>`;
+        })
         .join("");
     } else {
       debriefCard.classList.add("hidden");
@@ -670,7 +692,7 @@
       if (!btn || btn.disabled) return;
       const mode = btn.dataset.moveMode;
       const toStation = Number(btn.dataset.moveDest);
-      const blackTicket = $("chk-black-ticket").checked;
+      const blackTicket = mode === "water" ? true : $("chk-black-ticket").checked;
 
       try {
         const state = await api(`/api/games/${encodeURIComponent(appState.gameId)}/mrx/move`, {
@@ -684,7 +706,11 @@
         appState.data = state;
         renderGameState(state);
         const last = state.moves[state.moves.length - 1];
-        const moveLabel = blackTicket ? "Black Move" : MODE_LABELS[mode];
+        const moveLabel = blackTicket
+          ? mode === "water"
+            ? "Black Ticket (Waterway)"
+            : "Black Ticket"
+          : ROUTE_LABELS[mode];
         if (last?.is_reveal) {
           showToast(`Round ${last.round}: Moved to #${toStation} via ${moveLabel} (REVEALED to Detectives!)`, "success");
         } else {
@@ -797,13 +823,15 @@
         el.classList.remove("muted");
         el.innerHTML = MODE_ORDER.map((mode) => {
           const targets = info.connections[mode] || [];
+          const isWater = mode === "water";
+          const boxClass = isWater ? "mode-secret" : `mode-${mode}`;
           const chips = targets.length
             ? targets.map((t) => `<span class="station-chip">${t}</span>`).join("")
             : `<span class="muted">None</span>`;
           return `
-            <div class="transport-box mode-${mode}">
+            <div class="transport-box ${boxClass}">
               <div class="transport-box-head">
-                <span class="badge mode-${mode}">${MODE_LABELS[mode]}</span>
+                <span class="badge ${boxClass}">${MODE_LABELS[mode]}</span>
                 <span class="muted">${info.is_legal_mrx_start ? "Legal Start" : ""}</span>
               </div>
               <div class="move-dest-list">${chips}</div>
